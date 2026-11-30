@@ -63,6 +63,17 @@ def test_lookup_and_part_are_not_stamped():
     assert "inserted_at" not in add_inserted_at(_table("Part", dj.Part)).definition
 
 
+def test_decorator_resolves_names_in_the_decorating_module():
+    # DataJoint resolves `-> Parent` in a definition against the context the decorator captures; with no
+    # explicit context it takes the caller's frame. The wrapper must forward the decorating code's frame,
+    # not its own (whose locals are just self/cls/args), or declaring any new table with a foreign key fails.
+    schema = TimestampedSchema()  # not activated: decorating only records (cls, context) in declare_list
+    Parent = _table("Parent")
+    schema(_table("Child", definition="-> Parent\n---\nx : int"))
+    _, context = schema.declare_list[-1]
+    assert context["Parent"] is Parent
+
+
 # --- integration with the live schema (needs a DataJoint DB) -------------------------------------
 
 @pytest.fixture(scope="module")

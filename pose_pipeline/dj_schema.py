@@ -27,6 +27,7 @@ For existing databases the column is added/renamed by the one-time migration
 """
 
 import hashlib
+import inspect
 import re
 
 import datajoint as dj
@@ -88,6 +89,9 @@ def add_inserted_at(cls):
 class TimestampedSchema(dj.Schema):
     """A ``dj.Schema`` that stamps every Computed/Imported/Manual table with ``<table>_inserted_at``."""
 
-    def __call__(self, cls, *args, **kwargs):
+    def __call__(self, cls, *, context=None):
         add_inserted_at(cls)
-        return super().__call__(cls, *args, **kwargs)
+        # dj.Schema.__call__ falls back to its caller's frame to resolve `-> Parent` names; since this
+        # override is that caller, pass on the frame of the code applying the decorator instead.
+        context = context or self.context or inspect.currentframe().f_back.f_locals
+        return super().__call__(cls, context=context)
